@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "HumanGuardian AI",
+  "version": "0.1.0",
+  "identifier": "com.humanguardian.ai",
+  "build": {
+    "beforeBuildCommand": "node scripts/build-frontend.cjs",
+    "devUrl": "http://localhost:5174",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "HumanGuardian AI",
+        "width": 1280,
+        "height": 900,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "resources": [
+      "./packaging/python-venv"
+    ],
+    "icon": ["icons/icon.ico"]
+  }
+}

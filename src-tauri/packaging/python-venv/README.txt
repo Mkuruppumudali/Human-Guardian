@@ -1,0 +1,1 @@
+Placeholder directory for the bundled Python venv. Replaced during packaging.

@@ -1,0 +1,39 @@
+{
+  "name": "human-guardian-ai",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n python,vite,tauri \"npm:dev:python\" \"npm:dev:vite\" \"npm:tauri:dev\"",
+    "dev:vite": "node ./scripts/dev-vite.cjs",
+    "dev:web": "concurrently -k \"npm:dev:python\" \"npm:dev:vite\"",
+    "dev:frontend": "node ./scripts/dev-vite.cjs",
+    "dev:python": "node ./scripts/dev-python.cjs",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "tauri:dev": "node ./scripts/dev-tauri.cjs",
+    "tauri:build": "tauri build",
+    "copy:python-runtime": "powershell -ExecutionPolicy Bypass -File ./scripts/copy_python_runtime_to_release.ps1",
+    "verify:release": "powershell -ExecutionPolicy Bypass -File ./scripts/verify_release.ps1",
+    "tauri:build:win": "npm run build:python-win ; npm run tauri:build ; npm run copy:python-runtime",
+    "test:e2e": "node ./scripts/e2e-test.cjs"
+    ,"build:python-win": "powershell -ExecutionPolicy Bypass -File ./scripts/build_windows_runtime.ps1"
+    ,"run:bundled-python": "node ./scripts/run-bundled-python.cjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "recharts": "^2.15.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "typescript": "^5.8.0",
+    "vite": "^6.0.0",
+    "concurrently": "^8.0.0",
+    "@tauri-apps/cli": "^2.0.0"
+    ,"ws": "^8.13.0"
+  }
+}

@@ -1,0 +1,13 @@
+node_modules
+/dist
+/src-tauri/target
+/.turbo
+/.vite
+*.log
+.DS_Store
+.vscode/.ropeproject
+tsconfig.tsbuildinfo
+python-ai/.venv
+python-ai/__pycache__
+python-ai/**/*.pyc
+python-ai/data/*.db
