@@ -24,7 +24,12 @@ function checkHealth(timeoutMs = 1200) {
 (async function run() {
   const alreadyUp = await checkHealth();
   if (alreadyUp) {
-    console.log(`[dev:python] Existing API detected on http://${HOST}:${PORT}; reusing it.`);
+    console.log(
+      `[dev:python] Existing API detected on http://${HOST}:${PORT}; reusing it.`,
+    );
+    console.log(
+      '[dev:python] If live body sketch looks wrong, stop that process and restart so Python picks up code changes.',
+    );
     const keepAlive = setInterval(() => {}, 10_000);
     process.on('SIGINT', () => {
       clearInterval(keepAlive);

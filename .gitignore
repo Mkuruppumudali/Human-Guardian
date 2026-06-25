@@ -11,3 +11,5 @@ python-ai/.venv
 python-ai/__pycache__
 python-ai/**/*.pyc
 python-ai/data/*.db
+python-ai/models/*.task
+python-ai/models/*.tmp

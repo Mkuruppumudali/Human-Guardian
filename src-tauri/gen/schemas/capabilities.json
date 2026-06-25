@@ -1,1 +1,1 @@
-{}
+{"default":{"identifier":"default","description":"Default capabilities for HumanGuardian AI","local":true,"windows":["main","overlay"],"permissions":["core:default","notification:default","autostart:allow-enable","autostart:allow-disable","autostart:allow-is-enabled"]}}

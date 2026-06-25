@@ -32,35 +32,83 @@ def score_session(
     mouth_open_ratio: float = 0.0,
     baseline: dict[str, float] | None = None,
 ) -> WellnessSnapshot:
-    """Map webcam + session metrics to 0–100 risk scores (higher = worse for strain scores)."""
+    """
+    Map webcam + session metrics to 0–100 wellness risk scores.
+    Higher scores = worse health indicators.
+    
+    Thresholds based on research:
+    - Normal blink rate: 15-20 blinks/min
+    - Eye closure ratio: 15-20% with eyes open
+    - Head angle: ±15° normal, >±30° problematic
+    - Shoulder balance: <5° normal
+    - Session optimal: 25-50min work, 5min break cycle
+    """
     baseline = baseline or {}
-    low_blink = max(0, 18 - blink_rate)
-    eye_open_penalty = max(0.0, 22.0 - eye_closure_ratio) * 1.2
-
+    
+    # === FATIGUE SCORE (0-100) ===
+    # Sensitive to low blink, high eye closure, yawns, long sessions, mouth open
+    blink_deficit = max(0, 17 - blink_rate)  # Threshold: 17 blinks/min
+    eye_closure_penalty = max(0.0, 25.0 - eye_closure_ratio) * 1.5  # Higher = more open (fatigue)
+    yawn_penalty = yawn_count * 12  # Strong fatigue indicator
+    session_fatigue = max(0, session_minutes - 20) * 0.5  # Fatigue increases after 20min
+    mouth_open_penalty = mouth_open_ratio * 18  # Mouth open = fatigue/stress
+    
     fatigue_score = clamp(
-        low_blink * 2.5
-        + eye_open_penalty
-        + yawn_count * 8
-        + session_minutes * 0.35
-        + mouth_open_ratio * 0.15
+        blink_deficit * 3.2
+        + eye_closure_penalty
+        + yawn_penalty
+        + session_fatigue
+        + mouth_open_penalty
     )
+    
+    # === POSTURE SCORE (0-100) ===
+    # Penalize extreme angles and sustained poor posture
+    head_angle_penalty = max(0, abs(head_angle) - 12) * 2.5  # Allow ±12°, penalty after
+    shoulder_balance_penalty = max(0, abs(shoulder_balance) - 3) * 1.8  # Allow ±3°, penalty after
+    static_posture_penalty = max(0, session_minutes - 15) * 0.4  # Penalize long sessions without movement
+    
+    # Reduce posture score if user has been taking breaks
+    break_recovery = min(break_minutes * 8, 20)  # Max -20 points for breaks
+    
     posture_score = clamp(
-        abs(head_angle) * 1.4
-        + abs(shoulder_balance) * 0.9
-        + max(0, session_minutes - break_minutes) * 0.25
+        head_angle_penalty
+        + shoulder_balance_penalty
+        + static_posture_penalty
+        - break_recovery
     )
+    
+    # === EYE STRAIN SCORE (0-100) ===
+    # Penalize low blink, high screen time, reduced break time
+    blink_deficit_eyes = max(0, 16 - blink_rate) * 2.8
+    eye_closure_strain = max(0.0, 23.0 - eye_closure_ratio) * 1.3
+    screen_time_penalty = max(0, session_minutes - 30) * 0.7  # Strain increases after 30min
+    insufficient_breaks = max(0, 5 - break_minutes) * 8  # Penalize <5min breaks per session
+    
     eye_strain_score = clamp(
-        low_blink * 2.2
-        + eye_open_penalty
-        + max(0, session_minutes - 30) * 0.6
+        blink_deficit_eyes
+        + eye_closure_strain
+        + screen_time_penalty
+        + insufficient_breaks
     )
+    
+    # === STRESS SCORE (0-100) ===
+    # Based on continuous work time, break patterns, activity engagement
+    continuous_work = max(0, session_minutes - break_minutes - 10)  # Penalize if little break relative to work
+    insufficient_activity = max(0, 4 - activity_bursts) * 6  # User should have 4+ activity bursts
+    long_session_stress = max(0, session_minutes - 45) * 0.3  # Stress increases beyond 45min
+    break_quality = break_minutes if break_minutes >= 5 else break_minutes * 2  # Harsh penalty for <5min breaks
+    
     stress_score = clamp(
-        session_minutes * 0.4
-        + max(0, 5 - break_minutes) * 6
-        + max(0, activity_bursts - 3) * 5
-        + yawn_count * 4
+        session_minutes * 0.3
+        + continuous_work * 0.4
+        + insufficient_activity
+        + long_session_stress
+        - min(break_quality * 3, 15)  # Max -15 for good breaks
+        + yawn_count * 2  # Yawns also indicate stress
     )
-
+    
+    # === WELLNESS SCORE (0-100, higher = better) ===
+    # Weighted average: fatigue (28%) + posture (24%) + eye_strain (28%) + stress (20%)
     wellness_score = clamp(
         100
         - (
@@ -101,6 +149,25 @@ def _build_note(wellness_score: int, fatigue_score: int, baseline: dict[str, flo
     if wellness_score >= 60:
         return 'You are drifting from baseline. Consider a short reset.'
     return 'Risk is elevated compared with your usual pattern. Take a restorative break.'
+
+
+def compute_cognitive_load(
+    app_switches_per_hour: float,
+    idle_fraction: float,
+    focus_streak_min: float,
+) -> int:
+    """Estimate cognitive load 0-100.
+
+    Higher = more overloaded / scattered. Based on:
+    - app switch frequency (rapid switching = high load)
+    - idle fraction (very low idle = no mental rest = high load)
+    - focus streak length (longer streak = more concentrated = lower load)
+    """
+    switch_load = min(100.0, (app_switches_per_hour / 30.0) * 100.0)
+    rest_deficit = max(0.0, (1.0 - min(1.0, idle_fraction * 10)) * 100.0)
+    focus_relief = min(100.0, (focus_streak_min / 60.0) * 100.0)
+    raw = switch_load * 0.45 + rest_deficit * 0.30 - focus_relief * 0.25
+    return clamp(raw)
 
 
 def score_from_capture_metrics(

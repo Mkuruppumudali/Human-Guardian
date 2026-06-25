@@ -94,15 +94,29 @@ def fetch_recent(limit: int = 14) -> list[dict[str, object]]:
 
 
 def clear_all_data() -> int:
-    """Delete wellness history. Returns number of rows removed."""
+    """Delete wellness and activity history."""
+    from .activity_store import clear_activity_data
+    from .wellness_logs import clear_wellness_logs
+    from .sleep_log import clear_sleep_logs
+    from .energy_log import clear_energy_logs
+    from .habit_streaks import clear_habit_streaks
+
     ensure_database()
     connection = sqlite3.connect(DB_PATH)
     try:
         cur = connection.execute('DELETE FROM session_metrics')
+        n = cur.rowcount
         connection.commit()
-        return cur.rowcount
     finally:
         connection.close()
+    return (
+        n
+        + clear_activity_data()
+        + clear_wellness_logs()
+        + clear_sleep_logs()
+        + clear_energy_logs()
+        + clear_habit_streaks()
+    )
 
 
 def get_setting(key: str, default: str = '') -> str:
@@ -171,88 +185,12 @@ def fetch_baseline_averages(days: int = 7) -> dict[str, float]:
 
 
 def fetch_weekly_summary() -> dict[str, Any]:
-    items = fetch_recent(limit=500)
-    if not items:
-        return {
-            'screen_sessions': 0,
-            'average_wellness': 0,
-            'average_fatigue': 0,
-            'average_posture': 0,
-            'average_eye_strain': 0,
-            'breaks_recorded': len(items),
-        }
-    n = len(items)
-    return {
-        'screen_sessions': n,
-        'average_wellness': round(sum(i['wellness_score'] for i in items) / n),
-        'average_fatigue': round(sum(i['fatigue_score'] for i in items) / n),
-        'average_posture': round(sum(i['posture_score'] for i in items) / n),
-        'average_eye_strain': round(sum(i['eye_strain_score'] for i in items) / n),
-        'samples': n,
-    }
+    from .reports import build_weekly_report
+
+    return build_weekly_report()
 
 
 def fetch_monthly_summary() -> dict[str, object]:
-    ensure_database()
-    since = (datetime.utcnow() - timedelta(days=30)).isoformat()
-    connection = sqlite3.connect(DB_PATH)
-    connection.row_factory = sqlite3.Row
-    try:
-        rows = connection.execute(
-            '''
-            SELECT timestamp, wellness_score
-            FROM session_metrics
-            WHERE timestamp >= ?
-            ORDER BY timestamp DESC
-            ''',
-            (since,),
-        ).fetchall()
-        if not rows:
-            return {
-                'screen_sessions': 0,
-                'average_wellness': 0,
-                'average_fatigue': 0,
-                'average_posture': 0,
-                'average_eye_strain': 0,
-                'samples': 0,
-                'burnout_risk': 'stable',
-            }
+    from .reports import build_monthly_report
 
-        scores = [row['wellness_score'] for row in rows]
-        recent_scores = scores[:7]
-        prior_scores = scores[7:14]
-        risk = 'stable'
-        if len(prior_scores) >= 3:
-            recent_avg = sum(recent_scores) / len(recent_scores)
-            prior_avg = sum(prior_scores) / len(prior_scores)
-            if recent_avg <= prior_avg - 10:
-                risk = 'increasing'
-            elif recent_avg >= prior_avg + 10:
-                risk = 'improving'
-
-        values = connection.execute(
-            '''
-            SELECT
-                AVG(fatigue_score) AS fatigue_score,
-                AVG(posture_score) AS posture_score,
-                AVG(eye_strain_score) AS eye_strain_score,
-                AVG(stress_score) AS stress_score,
-                AVG(wellness_score) AS wellness_score
-            FROM session_metrics
-            WHERE timestamp >= ?
-            ''',
-            (since,),
-        ).fetchone()
-
-        return {
-            'screen_sessions': len(rows),
-            'average_wellness': round(values['wellness_score'] or 0),
-            'average_fatigue': round(values['fatigue_score'] or 0),
-            'average_posture': round(values['posture_score'] or 0),
-            'average_eye_strain': round(values['eye_strain_score'] or 0),
-            'average_stress': round(values['stress_score'] or 0),
-            'samples': len(rows),
-            'burnout_risk': risk,
-        }
-    finally:
-        connection.close()
+    return build_monthly_report()

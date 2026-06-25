@@ -1,7 +1,7 @@
 {
   "name": "human-guardian-ai",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n python,vite,tauri \"npm:dev:python\" \"npm:dev:vite\" \"npm:tauri:dev\"",
@@ -22,6 +22,8 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",
+    "@tauri-apps/plugin-autostart": "^2.0.0",
+    "@tauri-apps/plugin-notification": "^2.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.0"

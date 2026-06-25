@@ -56,4 +56,22 @@ foreach ($dest in ($destinations | Select-Object -Unique)) {
   Write-Host "Copied runtime to: $target"
 }
 
+$modelsSource = Join-Path (Split-Path $PSScriptRoot -Parent) "python-ai\models"
+if (Test-Path $modelsSource) {
+  $modelFiles = Get-ChildItem -Path $modelsSource -File -Filter "*.task" -ErrorAction SilentlyContinue
+  if ($modelFiles.Count -gt 0) {
+    foreach ($dest in ($destinations | Select-Object -Unique)) {
+      $modelsTarget = Join-Path $dest "python-ai-models"
+      if (Test-Path $modelsTarget) {
+        Remove-Item -Recurse -Force $modelsTarget
+      }
+      New-Item -ItemType Directory -Path $modelsTarget | Out-Null
+      Copy-Item -Path (Join-Path $modelsSource '*.task') -Destination $modelsTarget -Force
+      Write-Host "Copied MediaPipe models to: $modelsTarget"
+    }
+  } else {
+    Write-Host "No .task model files in python-ai/models — installer will download on first run."
+  }
+}
+
 Write-Host "Done. Runtime copied to $copied destination(s)."

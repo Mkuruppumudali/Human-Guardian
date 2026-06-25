@@ -30,5 +30,15 @@ Write-Host "Upgrading pip and installing requirements..."
 & $PY_IN_VENV -m pip install --upgrade pip
 & $PY_IN_VENV -m pip install -r (Join-Path $ROOT "..\python-ai\requirements.txt")
 
+$PY_AI = (Resolve-Path (Join-Path $ROOT "..\python-ai")).Path
+Write-Host "Caching MediaPipe task models in $PY_AI\models ..."
+& $PY_IN_VENV -c @"
+import sys
+sys.path.insert(0, r'$PY_AI')
+from app.mediapipe_runtime import ensure_models
+ensure_models()
+print('MediaPipe models ready')
+"@
+
 Write-Host "Windows Python runtime ready at: $OUT"
 Write-Host "You can run it with: .\src-tauri\packaging\python-venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 (from python-ai)"
